@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient'
 
-const SELECT_COM_RELACOES = '*, produto:produtos(id,nome,fotos), solicitante:profiles!solicitante_id(id,nome), vendedor:profiles!vendedor_id(id,nome)'
+const SELECT_COM_RELACOES = '*, produto:produtos(id,nome,fotos), solicitante:profiles!propostas_solicitante_id_fkey(id,nome), vendedor:profiles!propostas_vendedor_id_fkey(id,nome)'
 
 export async function criarProposta(dados) {
   const { data, error } = await supabase.from('propostas').insert(dados).select(SELECT_COM_RELACOES).single()

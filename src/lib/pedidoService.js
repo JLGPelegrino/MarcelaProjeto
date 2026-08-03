@@ -1,9 +1,20 @@
 import { supabase } from './supabaseClient'
 
-const SELECT_COM_NOMES = '*, vendedor:profiles!vendedor_id(id,nome,campus), consumidor:profiles!consumidor_id(id,nome)'
+const SELECT_COM_NOMES = '*, vendedor:profiles!pedidos_vendedor_id_fkey(id,nome,campus), consumidor:profiles!pedidos_consumidor_id_fkey(id,nome)'
 
 export async function criarPedido(dados) {
   const { data, error } = await supabase.from('pedidos').insert(dados).select(SELECT_COM_NOMES).single()
+  if (error) throw error
+  return data
+}
+
+export async function processarCompra({ consumidor_id, vendedor_id, itens, total }) {
+  const { data, error } = await supabase.rpc('processar_compra', {
+    p_consumidor_id: consumidor_id,
+    p_vendedor_id: vendedor_id,
+    p_itens: itens,
+    p_total: total,
+  })
   if (error) throw error
   return data
 }

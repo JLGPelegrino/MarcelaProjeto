@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient'
 
-const SELECT_COM_AVALIADOR = '*, avaliador:profiles!avaliador_id(id,nome)'
+const SELECT_COM_AVALIADOR = '*, avaliador:profiles!avaliacoes_avaliador_id_fkey(id,nome)'
 
 export async function criarAvaliacao({ pedido_id = null, proposta_id = null, avaliador_id, avaliado_id, direcao, estrelas, comentario }) {
   const { data, error } = await supabase

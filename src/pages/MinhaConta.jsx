@@ -15,7 +15,7 @@ import { Carregando, ErroCarregar } from '../components/EstadoAssincrono'
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 const CONFIG_STATUS = {
-  pendente:   { label: 'Pendente',   cor: 'bg-amber-100 text-amber-700' },
+  pago:       { label: 'Pago',       cor: 'bg-green-100 text-green-700' },
   preparando: { label: 'Preparando', cor: 'bg-blue-100 text-blue-700' },
   enviado:    { label: 'Enviado',    cor: 'bg-indigo-100 text-indigo-700' },
   entregue:   { label: 'Entregue',   cor: 'bg-emerald-100 text-emerald-700' },
@@ -326,7 +326,7 @@ export default function MinhaConta() {
         ) : (
           <div className="flex flex-col gap-4">
             {pedidos.map((pedido) => {
-              const cfg = CONFIG_STATUS[pedido.status] ?? CONFIG_STATUS.pendente
+              const cfg = CONFIG_STATUS[pedido.status] ?? CONFIG_STATUS.pago
               const jaAvaliado = !!avaliacoesPorPedido[pedido.id]
               const podeAvaliar = pedido.status === 'entregue' && !jaAvaliado
               const formAberto = formularioAberto === pedido.id

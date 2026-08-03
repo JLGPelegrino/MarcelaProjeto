@@ -4,7 +4,7 @@ import { X, ArrowLeft, Save, ImagePlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { buscarProduto, criarProduto, atualizarProduto } from '../lib/produtoService'
 import { uploadImagem } from '../lib/imagemService'
-import { CATEGORIAS } from '../lib/constantes'
+import { CATEGORIAS, LOCAIS_TROCA } from '../lib/constantes'
 import { Carregando, ErroCarregar } from '../components/EstadoAssincrono'
 
 const FORM_INICIAL = { nome: '', descricao: '', categoria: '', preco: '', estoque: '', peso_kg: '' }
@@ -40,6 +40,9 @@ export default function VendedorNovoProduto() {
   const [form, setForm] = useState(FORM_INICIAL)
   const [fotos, setFotos] = useState([])
   const [statusProduto, setStatusProduto] = useState('ativo')
+  const [modalidade, setModalidade] = useState('venda')
+  const [tipoEntrega, setTipoEntrega] = useState('departamento')
+  const [localDepartamento, setLocalDepartamento] = useState('')
   const [erros, setErros] = useState({})
   const [salvando, setSalvando] = useState(false)
   const [processando, setProcessando] = useState(false)
@@ -65,6 +68,15 @@ export default function VendedorNovoProduto() {
         })
         setFotos(produto.fotos ?? [])
         setStatusProduto(produto.status)
+        setModalidade(produto.modalidade ?? 'venda')
+        if (produto.local_entrega) {
+          if (produto.local_entrega.startsWith('Secretaria do campus')) {
+            setTipoEntrega('secretaria')
+          } else {
+            setTipoEntrega('departamento')
+            setLocalDepartamento(produto.local_entrega)
+          }
+        }
       } catch {
         if (ativo) setErroCarregamento('Não foi possível carregar este produto.')
       } finally {
@@ -114,14 +126,19 @@ export default function VendedorNovoProduto() {
     }
   }
 
+  const precisaLocalEntrega = modalidade === 'venda' || modalidade === 'doacao'
+
   function validar() {
     const e = {}
     if (!form.nome.trim()) e.nome = 'Nome é obrigatório.'
     if (!form.descricao.trim()) e.descricao = 'Descrição é obrigatória.'
     if (!form.categoria) e.categoria = 'Selecione uma categoria.'
-    if (!form.preco || Number(form.preco) <= 0) e.preco = 'Preço deve ser maior que zero.'
+    if (modalidade !== 'doacao' && (!form.preco || Number(form.preco) <= 0)) e.preco = 'Preço deve ser maior que zero.'
     if (form.estoque === '' || Number(form.estoque) < 0) e.estoque = 'Estoque não pode ser negativo.'
     if (fotos.length === 0) e.fotos = 'Adicione pelo menos uma imagem.'
+    if (precisaLocalEntrega && tipoEntrega === 'departamento' && !localDepartamento) {
+      e.local_entrega = 'Selecione o local de entrega.'
+    }
     return e
   }
 
@@ -136,14 +153,22 @@ export default function VendedorNovoProduto() {
 
     setSalvando(true)
 
+    const localEntrega = !precisaLocalEntrega
+      ? null
+      : tipoEntrega === 'secretaria'
+        ? `Secretaria do campus ${usuario.campus}`
+        : localDepartamento
+
     const dados = {
       nome: form.nome.trim(),
       descricao: form.descricao.trim(),
       categoria: form.categoria,
-      preco: Number(form.preco),
+      preco: modalidade === 'doacao' ? null : Number(form.preco),
       estoque: Number(form.estoque),
       fotos,
       status: statusProduto,
+      modalidade,
+      local_entrega: localEntrega,
       peso_kg: form.peso_kg && Number(form.peso_kg) > 0 ? Number(form.peso_kg) : null,
     }
 
@@ -237,6 +262,35 @@ export default function VendedorNovoProduto() {
             Detalhes de venda
           </h2>
 
+          {!modoEdicao && (
+            <Campo label="Modalidade">
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setModalidade('venda')}
+                  className={`flex-1 py-2.5 rounded-xl border text-sm font-medium transition-colors cursor-pointer
+                              ${modalidade === 'venda'
+                                ? 'border-orange-400 bg-orange-50 text-orange-700'
+                                : 'border-zinc-300 text-zinc-600 hover:border-orange-300'
+                              }`}
+                >
+                  Venda
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalidade('doacao')}
+                  className={`flex-1 py-2.5 rounded-xl border text-sm font-medium transition-colors cursor-pointer
+                              ${modalidade === 'doacao'
+                                ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
+                                : 'border-zinc-300 text-zinc-600 hover:border-emerald-300'
+                              }`}
+                >
+                  Doação
+                </button>
+              </div>
+            </Campo>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Campo label="Categoria" erro={erros.categoria}>
               <select
@@ -252,18 +306,20 @@ export default function VendedorNovoProduto() {
               </select>
             </Campo>
 
-            <Campo label="Preço (R$)" erro={erros.preco}>
-              <input
-                data-erro={!!erros.preco}
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={form.preco}
-                onChange={(e) => set('preco', e.target.value)}
-                placeholder="0,00"
-                className={erros.preco ? inputErroClass : inputClass}
-              />
-            </Campo>
+            {modalidade !== 'doacao' && (
+              <Campo label="Preço (R$)" erro={erros.preco}>
+                <input
+                  data-erro={!!erros.preco}
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={form.preco}
+                  onChange={(e) => set('preco', e.target.value)}
+                  placeholder="0,00"
+                  className={erros.preco ? inputErroClass : inputClass}
+                />
+              </Campo>
+            )}
 
             <Campo label="Estoque (unidades)" erro={erros.estoque}>
               <input
@@ -294,6 +350,68 @@ export default function VendedorNovoProduto() {
             </Campo>
           </div>
         </div>
+
+        {/* ── Entrega (venda e doação) ── */}
+        {precisaLocalEntrega && (
+          <div className="bg-white border border-zinc-200 rounded-2xl p-6 flex flex-col gap-4">
+            <h2 className="font-semibold text-zinc-900 text-sm uppercase tracking-wide text-orange-500">
+              Entrega
+            </h2>
+
+            <div className="flex flex-col gap-3">
+              <label
+                className={`flex items-start gap-3 border rounded-xl px-4 py-3 text-sm cursor-pointer transition-colors
+                            ${tipoEntrega === 'departamento' ? 'border-orange-400 bg-orange-50' : 'border-zinc-300'}`}
+              >
+                <input
+                  type="radio"
+                  name="tipoEntrega"
+                  className="mt-0.5"
+                  checked={tipoEntrega === 'departamento'}
+                  onChange={() => setTipoEntrega('departamento')}
+                />
+                <span className="text-zinc-700">Entrega pessoalmente em departamento</span>
+              </label>
+
+              {tipoEntrega === 'departamento' && (
+                <select
+                  data-erro={!!erros.local_entrega}
+                  value={localDepartamento}
+                  onChange={(e) => {
+                    setLocalDepartamento(e.target.value)
+                    if (erros.local_entrega) setErros((prev) => ({ ...prev, local_entrega: '' }))
+                  }}
+                  className={`${erros.local_entrega ? inputErroClass : inputClass} cursor-pointer ml-7 w-[calc(100%-1.75rem)]`}
+                >
+                  <option value="">Selecione um local…</option>
+                  {(LOCAIS_TROCA[usuario.campus] ?? []).map((local) => (
+                    <option key={local} value={local}>{local}</option>
+                  ))}
+                </select>
+              )}
+
+              <label
+                className={`flex items-start gap-3 border rounded-xl px-4 py-3 text-sm cursor-pointer transition-colors
+                            ${tipoEntrega === 'secretaria' ? 'border-orange-400 bg-orange-50' : 'border-zinc-300'}`}
+              >
+                <input
+                  type="radio"
+                  name="tipoEntrega"
+                  className="mt-0.5"
+                  checked={tipoEntrega === 'secretaria'}
+                  onChange={() => setTipoEntrega('secretaria')}
+                />
+                <span className="text-zinc-700">
+                  Deixarei na secretaria do campus para retirada ({usuario.campus})
+                </span>
+              </label>
+            </div>
+
+            {erros.local_entrega && (
+              <p className="text-xs text-red-600">{erros.local_entrega}</p>
+            )}
+          </div>
+        )}
 
         {/* ── Fotos ── */}
         <div className="bg-white border border-zinc-200 rounded-2xl p-6 flex flex-col gap-4">

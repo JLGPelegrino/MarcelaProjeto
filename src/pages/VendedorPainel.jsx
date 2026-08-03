@@ -18,10 +18,10 @@ import { Carregando, ErroCarregar } from '../components/EstadoAssincrono'
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 const CONFIG_STATUS_PEDIDO = {
-  pendente:   { label: 'Pendente',   cor: 'bg-amber-100 text-amber-700',   proximo: 'preparando', acao: 'Confirmar pedido' },
+  pago:       { label: 'Pago',       cor: 'bg-green-100 text-green-700',   proximo: 'preparando', acao: 'Iniciar preparo' },
   preparando: { label: 'Preparando', cor: 'bg-blue-100 text-blue-700',     proximo: 'enviado',    acao: 'Marcar como enviado' },
   enviado:    { label: 'Enviado',    cor: 'bg-indigo-100 text-indigo-700', proximo: 'entregue',   acao: 'Confirmar entrega' },
-  entregue:   { label: 'Entregue',   cor: 'bg-green-100 text-green-700',   proximo: null,         acao: null },
+  entregue:   { label: 'Entregue',   cor: 'bg-emerald-100 text-emerald-700', proximo: null,       acao: null },
 }
 
 const CONFIG_TIPO_PROPOSTA = {
@@ -168,7 +168,7 @@ export default function VendedorPainel() {
   }, [carregarDados])
 
   const produtosAtivos = useMemo(() => produtos.filter((p) => p.status === 'ativo').length, [produtos])
-  const pedidosPendentes = useMemo(() => pedidos.filter((p) => p.status === 'pendente').length, [pedidos])
+  const pedidosPendentes = useMemo(() => pedidos.filter((p) => p.status === 'pago').length, [pedidos])
   const pedidosOrdenados = useMemo(
     () => [...pedidos].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)),
     [pedidos],
@@ -604,7 +604,7 @@ export default function VendedorPainel() {
         ) : (
           <div className="flex flex-col gap-3">
             {pedidosOrdenados.map((pedido) => {
-              const cfg = CONFIG_STATUS_PEDIDO[pedido.status] ?? CONFIG_STATUS_PEDIDO.pendente
+              const cfg = CONFIG_STATUS_PEDIDO[pedido.status] ?? CONFIG_STATUS_PEDIDO.pago
               const jaAvaliouComprador = !!avaliacoesCompradorPorPedido[pedido.id]
               const podeAvaliarComprador = pedido.status === 'entregue' && !jaAvaliouComprador
               const formAvaliacaoAtivo = formAvaliacaoAberto === pedido.id

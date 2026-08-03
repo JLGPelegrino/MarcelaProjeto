@@ -47,7 +47,7 @@ export default function PedidoConfirmado() {
                   {pedido.id}
                 </p>
               </div>
-              <span className="shrink-0 px-3 py-1 rounded-full bg-amber-100 text-amber-700
+              <span className="shrink-0 px-3 py-1 rounded-full bg-green-100 text-green-700
                                text-xs font-semibold capitalize">
                 {pedido.status}
               </span>

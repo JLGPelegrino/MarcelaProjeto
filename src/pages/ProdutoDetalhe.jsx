@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import {
-  Star, Minus, Plus, ShoppingCart, ArrowLeft,
+  Star, MapPin, Minus, Plus, ShoppingCart, ArrowLeft,
   CheckCircle, X, ArrowLeftRight, Gift, User, ImagePlus,
 } from 'lucide-react'
 import { buscarProduto } from '../lib/produtoService'
@@ -57,6 +57,8 @@ export default function ProdutoDetalhe() {
   const [fotoAtiva, setFotoAtiva] = useState(0)
   const [quantidade, setQuantidade] = useState(1)
   const [adicionado, setAdicionado] = useState(false)
+  const [erroCarrinho, setErroCarrinho] = useState('')
+  const [adicionando, setAdicionando] = useState(false)
   const [modalAberto, setModalAberto] = useState(null) // 'troca' | 'doacao' | null
   const [mensagemProposta, setMensagemProposta] = useState('')
   const [localTroca, setLocalTroca] = useState('')
@@ -129,8 +131,17 @@ export default function ProdutoDetalhe() {
   const estoqueBaixo = produto.estoque > 0 && produto.estoque <= 5
   const co2 = calcularCO2Produto(produto)
 
-  function handleAdicionar() {
-    adicionar(produto, quantidade)
+  async function handleAdicionar() {
+    setAdicionando(true)
+    setErroCarrinho('')
+    const resultado = await adicionar(produto, quantidade)
+    setAdicionando(false)
+
+    if (!resultado.ok) {
+      setErroCarrinho(resultado.erro)
+      return
+    }
+
     setAdicionado(true)
     setTimeout(() => setAdicionado(false), 2500)
   }
@@ -297,6 +308,15 @@ export default function ProdutoDetalhe() {
             </span>
           </div>
 
+          {/* Local de entrega (venda e doação) */}
+          {modalidade !== 'troca' && produto.local_entrega && (
+            <p className="flex items-center gap-1.5 text-sm text-zinc-600 bg-zinc-50
+                          border border-zinc-200 rounded-xl px-4 py-2.5">
+              <MapPin size={14} className="text-zinc-400 shrink-0" />
+              Entrega: {produto.local_entrega}
+            </p>
+          )}
+
           {/* Aceita troca por (só troca) */}
           {modalidade === 'troca' && produto.aceita_troca_por && (
             <div className="bg-violet-50 border border-violet-100 rounded-xl p-4">
@@ -365,8 +385,10 @@ export default function ProdutoDetalhe() {
 
               <button
                 onClick={handleAdicionar}
+                disabled={adicionando}
                 className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl
                             font-semibold text-sm transition-all duration-200 cursor-pointer
+                            disabled:opacity-60
                             ${adicionado
                               ? 'bg-green-500 text-white'
                               : 'bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-200'
@@ -374,9 +396,15 @@ export default function ProdutoDetalhe() {
               >
                 {adicionado
                   ? <><CheckCircle size={18} /> Adicionado ao carrinho!</>
-                  : <><ShoppingCart size={18} /> Adicionar ao carrinho</>
+                  : <><ShoppingCart size={18} /> {adicionando ? 'Verificando estoque…' : 'Adicionar ao carrinho'}</>
                 }
               </button>
+
+              {erroCarrinho && (
+                <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-2.5">
+                  {erroCarrinho}
+                </p>
+              )}
             </div>
           )}
 

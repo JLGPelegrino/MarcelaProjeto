@@ -1,18 +1,18 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { QrCode, CreditCard, FileText, CheckCircle, User, MapPin } from 'lucide-react'
+import { QrCode, CreditCard, CheckCircle, User, MapPin } from 'lucide-react'
 import { useCarrinho } from '../context/CarrinhoContext'
 import { useAuth } from '../context/AuthContext'
 import { buscarProfile } from '../lib/profileService'
-import { criarPedido } from '../lib/pedidoService'
+import { processarCompra } from '../lib/pedidoService'
 import { Carregando, ErroCarregar } from '../components/EstadoAssincrono'
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 const PAGAMENTOS = [
   { id: 'pix', Icon: QrCode, label: 'Pix', desc: 'Aprovação imediata' },
-  { id: 'cartao', Icon: CreditCard, label: 'Cartão de Crédito', desc: 'Até 10× sem juros' },
-  { id: 'boleto', Icon: FileText, label: 'Boleto Bancário', desc: 'Vence em 3 dias úteis' },
+  { id: 'debito', Icon: CreditCard, label: 'Cartão de Débito', desc: 'Débito em conta' },
+  { id: 'credito', Icon: CreditCard, label: 'Cartão de Crédito', desc: 'Até 10× sem juros' },
 ]
 
 function SectionTitle({ numero, children }) {
@@ -99,20 +99,23 @@ export default function Checkout() {
     setErroEnvio('')
 
     try {
-      const pedidosCriados = await Promise.all(grupos.map(({ vendedor, itens: itensGrupo }) => {
+      const pedidosCriados = await Promise.all(grupos.map(async ({ vendedor, itens: itensGrupo }) => {
         const totalGrupo = itensGrupo.reduce((acc, i) => acc + i.preco * i.quantidade, 0)
-        return criarPedido({
+        const itensPedido = itensGrupo.map((i) => ({
+          produto_id: i.id,
+          nome: i.nome,
+          preco: i.preco,
+          quantidade: i.quantidade,
+        }))
+
+        const pedidoId = await processarCompra({
           consumidor_id: usuario.id,
           vendedor_id: vendedor.id,
-          itens: itensGrupo.map((i) => ({
-            produto_id: i.id,
-            nome: i.nome,
-            preco: i.preco,
-            quantidade: i.quantidade,
-          })),
+          itens: itensPedido,
           total: totalGrupo,
-          status: 'pendente',
         })
+
+        return { id: pedidoId, itens: itensPedido, total: totalGrupo, status: 'pago' }
       }))
 
       limpar()
